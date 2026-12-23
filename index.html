@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>シクロクロス・レース</title>
+<meta name="description" content="1人称視点で走るシクロクロスのレースゲーム。泥・砂・雪・階段のコースを3周、40人のNPCと順位を競います。スマホでもパソコンでも、インストールなしで遊べます。">
+<meta property="og:title" content="シクロクロス・レース">
+<meta property="og:description" content="1人称視点で走るシクロクロスのレースゲーム。泥・砂・雪・階段のコースを3周、40人のNPCと順位を競います。スマホでもパソコンでも、インストールなしで遊べます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yorimichi-game.github.io/cyclocross/">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--mud:#1f1610;--panel:rgba(28,20,14,.9);--ink:#f5efe4;--dim:#cbbfae;--tape:#e8452c;--snow:#eef3f7;--ok:#8fd16a;--warn:#f2b33d;--bad:#e8452c;--line:rgba(245,239,228,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--mud);color:var(--ink);font:16px/1.5 "M PLUS 1p","Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:"Dela Gothic One","M PLUS 1p",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:8px 16px;background:rgba(245,239,228,.1)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--tape);color:#fff;font-weight:800}
+.screen{position:fixed;inset:0;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px 16px}
+.screen[hidden],[hidden]{display:none!important}
+.screen{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+body.still{background:#5d5140 url(home.jpg) center top/cover no-repeat}
+body.still #view{visibility:hidden}
+@media(orientation:landscape){body.still{background-position:center 42%}}
+.wrap{max-width:1180px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#train,#shop,#garage,#lobby,#olobby{background:linear-gradient(rgba(20,14,10,.82),rgba(20,14,10,.55))}
+.small{font-size:13px;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" style="position:fixed;inset:0;width:100%;height:100%;display:block;background:linear-gradient(#c9d6df,#8ea0a8 55%,#5c6b3c 56%,#3b2c1d)"></canvas>
+
+<!-- ホーム -->
+<style>
+#home .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;min-height:calc(100vh - 32px)}
+#home h1{font-size:clamp(40px,6.5vw,72px);color:#fff;text-shadow:0 3px 0 var(--tape),0 6px 24px rgba(0,0,0,.45)}
+.sub{font-weight:800;font-size:18px;margin:10px 0 14px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.menu{display:grid;gap:10px}
+.menu button{text-align:left;padding:14px 18px;font-weight:800;font-size:18px;background:var(--panel);border:1px solid var(--line)}
+.menu button small{display:block;font-weight:500;font-size:13px;color:var(--dim)}
+.menu .go{background:var(--tape);border-color:var(--tape)}
+.menu .go small{color:#ffe3dc}
+.stat{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bar{height:10px;border-radius:5px;background:rgba(245,239,228,.12);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--snow);border-radius:5px}
+.money{font-size:30px;color:#fff}
+.topbar{display:flex;justify-content:flex-end;gap:8px;margin-bottom:6px}
+@media(max-width:760px){
+#home .wrap{grid-template-columns:minmax(0,1fr);gap:10px;min-height:0}
+#home .wrap>div:first-child{display:contents}
+#home h1{font-size:40px;order:0}#home h1 br{display:none}
+#home .sub{order:1;margin:-4px 0 2px;font-size:15px}
+#home .menu{order:2;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#home .menu .go{grid-column:1/-1}
+#home .menu button{padding:10px 12px;font-size:16px;min-height:52px}
+#home .menu button:not(.go) small{display:none}
+#home #pcard{order:3}
+}
+</style>
+<section id="home" class="screen">
+  <div class="wrap">
+    <div>
+      <h1>シクロ<br>クロス</h1>
+      <p class="sub">泥・砂・雪・階段。15分、3周の勝負。</p>
+      <div class="card" id="pcard">
+        <div class="row" style="justify-content:space-between"><div><div class="small">所持金</div><div class="money num" id="money">¥100,000</div></div>
+        <div style="text-align:right"><div class="small">戦績</div><div id="record" style="font-weight:800">0レース</div></div></div>
+        <div id="stats" style="margin-top:10px"></div>
+        <div class="small" id="bikes" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <nav class="menu">
+      <button class="go" id="bNpc">VS NPC（40人）<small>1人で40人のNPCとレース。3周・約15分</small></button>
+      <button id="bOnline" disabled>VS オンライン（準備中）<small>公開に向けて準備しています</small></button>
+      <button id="bTrial">試走<small>観客も相手もいないコースを、好きなだけ走る</small></button>
+      <button id="bTrain">トレーニング<small>ミニゲームで能力を伸ばす（お金が必要）</small></button>
+      <button id="bShop">メカショップ<small>フラッグシップ・ミドルグレード・エントリーの自転車を買う</small></button>
+      <button id="bGarage">ガレージ<small>メインと、ピットで交換する予備を選ぶ</small></button>
+      <button id="bWear">ウェア<small>ガチャで集めて着替える。全25種</small></button>
+      <button id="bView">ライダーを見る<small>自分とメインのメカを、回したり拡大したりして見る</small></button>
+      <button id="bHow">遊び方・操作<small>キーボードとスマホの操作</small></button>
+    </nav>
+  </div>
+</section>
+
+<!-- トレーニング -->
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.head h2{font-size:clamp(28px,4vw,40px);text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.tcard h3{font-size:22px;margin-bottom:4px}
+.tcard .big{font-size:34px;color:#fff}
+</style>
+<section id="train" class="screen" hidden>
+  <div class="wrap">
+    <div class="head"><h2>トレーニング</h2><div class="row"><span class="num" id="tMoney" style="font-size:22px"></span><button data-back>もどる</button></div></div>
+    <div class="grid" id="tList"></div>
+    <p class="small card" style="margin-top:12px">どれもタイミングよく押すミニゲームです。成功した回数が多いほど能力が伸びます。全部成功するとボーナス+1。能力が高いほど伸びは小さく、料金は高くなります。</p>
+  </div>
+</section>
+
+<!-- ミニゲーム -->
+<style>
+#mini{background:rgba(20,14,10,.92);display:grid;place-items:center}
+#mini .box{width:min(720px,100%)}
+#mg{width:100%;aspect-ratio:16/10;border-radius:14px;background:#2b1f16;display:block;touch-action:none}
+#mgPads{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+#mgPads button{min-height:64px;font-weight:800;font-size:18px}
+</style>
+<section id="mini" class="screen" hidden>
+  <div class="box">
+    <div class="head"><h2 id="mgTitle">筋トレ</h2><button id="mgQuit">やめる</button></div>
+    <canvas id="mg" width="960" height="600"></canvas>
+    <div id="mgPads"><button id="mgL">◀ 左</button><button id="mgR">右 ▶</button></div>
+    <p class="small" id="mgHelp"></p>
+  </div>
+</section>
+
+<!-- 3Dの筋トレ -->
+<style>
+#gym{padding:0;overflow:hidden;user-select:none;-webkit-user-select:none}
+#gPad{position:absolute;inset:0;touch-action:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(4,4,8,.55) 100%)}
+#gFade{position:absolute;inset:0;background:#050506;pointer-events:none;opacity:1}
+.gtop{position:absolute;left:16px;right:16px;top:max(16px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.gtop h2{font-size:clamp(26px,4vw,38px);text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.gtop button{pointer-events:auto;background:var(--panel)}
+#gKg{font-weight:800;color:#ffd9a8;font-size:17px;margin-top:4px;text-shadow:0 1px 8px #000}
+#gDots{position:absolute;left:0;right:0;top:calc(max(16px,env(safe-area-inset-top)) + 78px);display:flex;justify-content:center;gap:9px;pointer-events:none}
+#gDots i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35)}
+#gDots .ok{background:var(--ok);border-color:var(--ok)}#gDots .pf{background:#ffd23f;border-color:#fff3b8;box-shadow:0 0 12px #ffd23f}#gDots .ng{background:var(--bad);border-color:var(--bad)}
+#gFb{position:absolute;left:0;right:0;top:calc(max(16px,env(safe-area-inset-top)) + 112px);text-align:center;font-family:"Dela Gothic One",sans-serif;font-size:clamp(34px,8vw,68px);line-height:1.1;pointer-events:none;opacity:0;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 26px rgba(0,0,0,.6)}
+#gFb.pop{animation:gpop .95s ease-out both}#gFb.ok{color:#b9f09a}#gFb.pf{color:#ffe14d}#gFb.ng{color:#ff8a70}#gFb.last{animation-duration:1.5s}
+@keyframes gpop{0%{opacity:0;transform:scale(.6)}14%{opacity:1;transform:scale(1.12)}26%{transform:scale(1)}72%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){#gFb.pop{opacity:1}}
+@media (min-aspect-ratio:1/1){#gDots{top:max(24px,env(safe-area-inset-top))}#gFb{top:auto;bottom:92px}}
+#gHint{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;background:var(--panel);border-radius:12px;padding:12px 18px;font-weight:800;text-align:center;pointer-events:none;width:max-content;max-width:calc(100% - 32px)}
+@media (pointer:coarse){#gHint .pc{display:none}}
+#gWait{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);margin:0}
+#gRes{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100% - 28px))}
+#gRes h3{font-size:28px;color:#fff;margin-bottom:6px}
+#gRNum{font-weight:800;font-size:18px;margin:10px 0 6px}#gRNum b{font-weight:400;font-size:26px}#gRNum .up{color:#ffe14d;font-size:34px}
+.gbar{position:relative;height:14px;border-radius:7px;background:rgba(245,239,228,.14);overflow:hidden}.gbar i{position:absolute;left:0;top:0;bottom:0;border-radius:7px}
+#gRBar{background:#ffd23f;transition:width .9s cubic-bezier(.2,.8,.2,1)}#gROld{background:var(--snow)}
+#gRes .row{margin-top:14px}#gRes .row button{flex:1}
+</style>
+<section id="gym" class="screen" hidden>
+  <div id="gPad"></div><div id="gFade"></div>
+  <p id="gWait" class="card" hidden>ジムを準備しています…</p>
+  <div class="gtop"><div><h2>筋トレ</h2><div id="gKg"></div></div><button id="gQuit">やめる</button></div>
+  <div id="gDots" aria-hidden="true"></div>
+  <div id="gFb" role="status"></div>
+  <p id="gHint">しゃがみきった瞬間にタップ<span class="small" style="display:block;font-weight:500">お尻のうしろのバンドが緑に光ったら合図<span class="pc">（Space でもOK）</span></span></p>
+  <div id="gRes" class="card" hidden>
+    <h3 id="gRTitle"></h3><div id="gROk" style="font-weight:800"></div><div id="gRNum"></div><div class="gbar"><i id="gRBar"></i><i id="gROld"></i></div><div class="small" id="gRKg" style="margin-top:8px;color:#ffd9a8"></div>
+    <div class="row"><button class="go" id="gAgain"></button><button id="gBack">もどる</button></div><div class="small" id="gRMoney" style="margin-top:8px;text-align:right"></div>
+  </div>
+</section>
+
+<!-- ショップ -->
+<style>
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--mud);font-weight:800}
+.bcard h3{font-size:20px}
+.spec{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:6px;align-items:center;font-size:13px;margin:5px 0}
+.spec b{text-align:right;font-weight:700}
+.price{font-size:24px;color:#fff}
+.bimg{display:block;width:100%;aspect-ratio:13/8;object-fit:contain;border-radius:10px;background:linear-gradient(#d5dcdd,#b9bdb8 62%,#a08a68 63%,#b39c79);margin-bottom:10px}
+.own{color:var(--ok);font-weight:800}
+</style>
+<section id="shop" class="screen" hidden>
+  <div class="wrap">
+    <div class="head"><h2>メカショップ</h2><div class="row"><span class="num" id="sMoney" style="font-size:22px"></span><button data-back>もどる</button></div></div>
+    <div class="tabs" id="tierTabs"></div>
+    <div class="grid" id="sList" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
+    <p class="small card" style="margin-top:12px">重量は平地・登りのスピード、バニーホップの成功率、担いで走るときのスピードと体力の消耗に影響します。空気抵抗は速度の2乗で効くため、時速15km以下ではほとんど差が出ません。軽いほど高価です。メーカー名はすべて架空です。</p>
+  </div>
+</section>
+
+<!-- ガレージ -->
+<section id="garage" class="screen" hidden>
+  <div class="wrap">
+    <div class="head"><h2>ガレージ</h2><button data-back>もどる</button></div>
+    <p class="small">メインはスタートで乗る自転車、予備はピットで交換する自転車です。予備に乗り換えるとメカダメージは0に戻り、乗っていた方はピットで整備されます。</p>
+    <div class="grid" id="gList" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
+  </div>
+</section>
+
+<!-- ライダーを見る -->
+<style>
+#viewer{overflow:hidden;padding:0}
+#vPad{position:absolute;inset:0;touch-action:none;cursor:grab}
+#viewer .head{position:absolute;left:16px;right:16px;top:max(16px,env(safe-area-inset-top));pointer-events:none}
+#viewer .head button{pointer-events:auto;background:var(--panel)}
+#vBar{position:absolute;left:0;right:0;bottom:16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:0 12px;pointer-events:none}
+#vBar>*{pointer-events:auto}
+#vPose{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#vPose button{background:var(--panel);font-weight:800}
+#vPose button[aria-pressed=true]{background:var(--tape);color:#fff}
+#vBar label{background:var(--panel);border-radius:10px;padding:10px 14px;min-height:44px;display:flex;gap:8px;align-items:center;font-size:14px}
+</style>
+<section id="viewer" class="screen" hidden>
+  <div id="vPad"></div>
+  <div class="head"><h2>ライダー</h2><button id="vBack">もどる</button></div>
+  <p id="vWait" class="card" style="position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);margin:0" hidden>3Dモデルを読み込んでいます…</p>
+  <div id="vBar">
+    <div id="vPose"><button data-p="ride" aria-pressed="true">走る</button><button data-p="sprint" aria-pressed="false">スプリント</button><button data-p="carry" aria-pressed="false">担ぐ</button><button data-p="stop" aria-pressed="false">スタート待ち</button></div>
+    <label><input type="checkbox" id="vMud" style="width:20px;height:20px"> 泥だらけ</label>
+  </div>
+</section>
+
+<!-- ウェアとガチャ -->
+<style>
+#wear{background:linear-gradient(rgba(20,14,10,.86),rgba(20,14,10,.62))}
+#wTop{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:16px}
+#wTop p{margin:0;max-width:34em}
+#wPull{font-size:19px;min-height:56px;padding:12px 24px}
+#wList{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.wt{position:relative;display:block;padding:0 0 8px;overflow:hidden;text-align:center;background:var(--panel);border-radius:12px;min-height:0}
+.wt i,#gaPic{display:block;aspect-ratio:200/230;background:url(wears.webp) 0 0/600% 500% no-repeat}
+.wt b{display:block;font-size:12px;line-height:1.3;padding:0 4px;overflow-wrap:anywhere}
+.wt.no{opacity:1;background:rgba(20,14,10,.55)}.wt.no i{filter:brightness(0) opacity(.45)}.wt.no b{color:var(--dim)}
+.wt.on{outline:3px solid var(--tape);outline-offset:-3px}
+.wt em{position:absolute;right:0;top:0;font-style:normal;font-size:11px;font-weight:800;background:var(--tape);color:#fff;padding:2px 8px;border-radius:0 0 0 10px}
+#gacha{overflow:hidden;padding:0}
+#gaPad{position:absolute;inset:0;touch-action:none;cursor:grab}
+#gaPic{position:absolute;left:50%;top:50%;width:min(64vw,300px);transform:translate(-50%,-50%);pointer-events:none}
+#gacha .head{position:absolute;left:16px;right:16px;top:max(14px,env(safe-area-inset-top));margin:0;pointer-events:none;align-items:flex-start}
+#gacha .head button{pointer-events:auto;background:var(--panel);flex:none}
+#gaTag{display:inline-block;font-weight:800;font-size:14px;padding:3px 12px;border-radius:999px;background:var(--panel);color:#fff;margin-bottom:4px}
+#gaTag.new{background:var(--tape);font-size:18px;letter-spacing:.08em}
+#gaTag[hidden]{display:none}
+#gaName{font-size:clamp(24px,6vw,40px);line-height:1.15;color:#1d1510;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+#gaTeam{font-weight:800;font-size:14px;color:#3a2c20}
+#gaBar{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:0 12px;pointer-events:none}
+#gaBar button{pointer-events:auto;min-height:52px;font-size:17px;padding:10px 20px}
+#gaBar button:not(.go){background:var(--panel)}#gaBar button:disabled{opacity:1;color:var(--dim)}
+#gaBar span{flex-basis:100%;text-align:center;font-weight:800;color:#1d1510}
+#gacha.flat{background:linear-gradient(#b9c2c4 52%,#a88e6a)}
+#gacha .fade{transition:opacity .35s}
+#gacha.shut .fade{opacity:0;pointer-events:none;visibility:hidden}
+#gacha::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,#7a4b2b,#2b1c12 62%,#150d08);opacity:0;transition:opacity .45s;pointer-events:none}
+#gacha.shut::before{opacity:1;transition:none}
+#gaCap{position:absolute;left:50%;top:48%;width:min(46vw,210px);aspect-ratio:1;margin-left:calc(min(46vw,210px)/-2);margin-top:calc(min(46vw,210px)/-2);pointer-events:none}
+#gaCap[hidden]{display:none}
+#gaCap i,#gaCap u{position:absolute;left:0;right:0;height:50%}
+#gaCap i{top:0;height:56%;border-radius:50% 50% 0 0/89% 89% 0 0;background:radial-gradient(ellipse at 30% 34%,rgba(255,255,255,.95) 0 5%,transparent 6%),linear-gradient(115deg,transparent 60%,rgba(255,255,255,.35) 72%,transparent 84%),radial-gradient(ellipse at 50% 104%,var(--c1) 0 46%,transparent 47%),rgba(255,255,255,.30);box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),inset -12px -2px 22px rgba(0,0,0,.18)}
+#gaCap u{bottom:0;height:46%;border-radius:12px 12px 50% 50%/12px 12px 96% 96%;background:radial-gradient(ellipse at 28% 40%,rgba(255,255,255,.35),transparent 40%),#e8452c;box-shadow:inset -14px -14px 26px rgba(0,0,0,.25);left:-3%;right:-3%}
+#gaCap b{position:absolute;inset:-60%;border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,236,180,.9) 25%,transparent 66%);opacity:0}
+#gaCap.in{animation:gaDrop .55s cubic-bezier(.3,0,.7,1) both,gaShake .28s .62s linear 3}
+#gaCap.pop i{animation:gaUp .6s cubic-bezier(.2,.8,.3,1) both}#gaCap.pop u{animation:gaDown .6s cubic-bezier(.2,.8,.3,1) both}#gaCap.pop b{animation:gaFlash .6s ease-out both}
+@keyframes gaDrop{0%{transform:translateY(-90vh) rotate(-50deg)}62%{transform:none}78%{transform:translateY(-34px) rotate(5deg)}100%{transform:none}}
+@keyframes gaShake{25%{transform:rotate(-13deg)}75%{transform:rotate(13deg)}}
+@keyframes gaUp{to{transform:translateY(-85vh) rotate(-60deg)}}
+@keyframes gaDown{to{transform:translateY(85vh) rotate(40deg)}}
+@keyframes gaFlash{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(2.2)}}
+@media(prefers-reduced-motion:reduce){#gaCap.in,#gaCap.pop i,#gaCap.pop u{animation:none}}
+@media(min-width:761px) and (max-height:900px){#home .menu{grid-template-columns:1fr 1fr}#home .menu .go{grid-column:1/-1}}
+</style>
+<section id="wear" class="screen" hidden>
+  <div class="wrap">
+    <div class="head"><h2>ウェア</h2><div class="row"><span class="num" id="wMoney" style="font-size:22px"></span><button data-back>もどる</button></div></div>
+    <div class="card" id="wTop">
+      <p class="small">全25種、どれも同じ確率（4%）で出ます。持っているウェアが出たら¥2,500戻ります。見た目だけで、能力は変わりません。</p>
+      <button class="go" id="wPull"></button>
+    </div>
+    <h3 style="font-size:20px;margin:0 0 8px">集めたウェア <span class="num" id="wCount"></span></h3>
+    <div id="wList"></div>
+  </div>
+</section>
+<section id="gacha" class="screen shut" hidden>
+  <div id="gaPad"></div>
+  <div id="gaPic" class="fade" hidden></div>
+  <div class="head"><div class="fade"><div id="gaTag"></div><div id="gaName" class="num"></div><div id="gaTeam"></div></div><button id="gaBack">もどる</button></div>
+  <div id="gaBar" class="fade"><button class="go" id="gaWear"></button><button id="gaAgain"></button><span class="num" id="gaMoney"></span></div>
+  <div id="gaCap" aria-hidden="true"><b></b><i></i><u></u></div>
+</section>
+
+<!-- レース前（NPC） -->
+<style>
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--mud);font-weight:800}
+.ready{font-size:22px;min-height:60px;padding:12px 28px}
+#count{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font-size:min(34vw,240px);color:#fff;text-shadow:0 6px 0 var(--tape),0 10px 40px rgba(0,0,0,.6)}
+</style>
+<section id="lobby" class="screen" hidden>
+  <div class="wrap" style="max-width:760px">
+    <div class="head"><h2>VS NPC</h2><button data-back>もどる</button></div>
+    <div class="card">
+      <h3 style="font-size:20px;margin-bottom:8px">周回</h3>
+      <div class="seg" id="lapSeg"><button data-laps="3" aria-pressed="true">3周（本番・約15分）</button><button data-laps="1" aria-pressed="false">1周（練習・賞金1/3）</button></div>
+      <h3 style="font-size:20px;margin:16px 0 8px">メカ</h3>
+      <div id="lBikes" class="small"></div>
+      <h3 style="font-size:20px;margin:16px 0 8px">注目のライバル</h3>
+      <div id="rivals" class="small"></div>
+      <div class="row" style="margin-top:18px"><button class="go ready" id="readyNpc">準備OK</button><span class="small">押すと5秒後にスタート</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- オンラインロビー -->
+<style>
+#plist{display:grid;gap:6px;margin:10px 0}
+#plist div{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;background:rgba(245,239,228,.07)}
+input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(245,239,228,.08);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+</style>
+<section id="olobby" class="screen" hidden>
+  <div class="wrap" style="max-width:760px">
+    <div class="head"><h2>VS オンライン</h2><button id="oBack">もどる</button></div>
+    <div class="card">
+      <label class="small" for="nick">ニックネーム（ほかのプレイヤーに見えます）</label>
+      <div class="row" style="margin:4px 0 12px"><input type="text" id="nick" maxlength="12" placeholder="例：泥んこライダー"></div>
+      <div class="seg" id="oLapSeg"><button data-laps="3" aria-pressed="true">3周</button><button data-laps="1" aria-pressed="false">1周（練習）</button></div>
+      <p class="small" id="oStatus" style="margin:12px 0 0">接続しています…</p>
+      <div id="plist"></div>
+      <div class="row" style="margin-top:14px"><button class="go ready" id="readyOn" disabled>準備OK</button><span class="small" id="oNeed"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- レース中のHUD -->
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#hud .tl{position:absolute;left:12px;top:12px;background:rgba(20,14,10,.55);padding:6px 14px 8px;border-radius:12px}
+#hud .tr{position:absolute;right:12px;top:12px;display:grid;gap:8px;justify-items:end}
+#hud .bl{position:absolute;left:12px;bottom:12px;width:min(380px,62vw)}
+#hud .gauges{background:rgba(20,14,10,.55);padding:8px 12px;border-radius:12px}
+#hud .br{background:rgba(20,14,10,.45);padding:6px 14px;border-radius:12px}
+#hud .br{position:absolute;right:14px;bottom:14px;text-align:right}
+.pos{font-size:clamp(34px,5vw,54px);color:#fff}
+.pos small{font-size:.45em;color:var(--dim)}
+.meter{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.meter .bar{height:12px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25)}
+.spd{font-size:clamp(36px,5vw,56px);color:#fff}
+#feed{font-size:14px;font-weight:700;display:grid;gap:3px;margin-bottom:10px}
+#feed div{background:rgba(20,14,10,.66);padding:3px 8px;border-radius:6px;width:fit-content}
+#hint{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:rgba(20,14,10,.72);padding:8px 16px;border-radius:12px;font-size:clamp(15px,2vw,20px);text-align:center;white-space:nowrap}
+#mini2{width:170px;height:170px;background:rgba(20,14,10,.55);border-radius:12px}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(20,14,10,.7);margin:2px 0 2px 4px;font-size:13px}
+.tag.bad{background:var(--bad);color:#fff}
+#flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(232,69,44,.55));opacity:0;transition:opacity .25s}
+#touch{position:fixed;inset:auto 0 0 0;height:200px;pointer-events:none;display:none}
+#touch button{pointer-events:auto;position:absolute;padding:0;font-size:15px;line-height:1.15;background:rgba(20,14,10,.55);border:2px solid rgba(255,255,255,.3);font-weight:800;border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (pointer:coarse){body.racing #touch{display:block}#hud .bl{bottom:206px;width:56vw}#hud .br{bottom:206px}#hud .meter{font-size:11px;grid-template-columns:4.4em minmax(0,1fr)}#hint{top:34%;font-size:15px;white-space:normal;width:max-content;max-width:86vw}#hMech{font-size:11px}#mini2{width:130px;height:130px}}
+</style>
+<div id="flash"></div>
+<section id="hud" hidden>
+  <div class="tl"><div class="pos num" id="hPos">1<small>/41</small></div><div id="hLap">1周目 / 3</div><div id="hTime" class="small">0:00.0</div><div id="hSurf" style="margin-top:6px"></div></div>
+  <div class="tr"><canvas id="mini2" width="340" height="340"></canvas><div id="hTags"></div><button id="hPause" style="pointer-events:auto;min-height:40px;padding:6px 14px;background:rgba(20,14,10,.6)">一時停止</button></div>
+  <div id="hint" hidden></div>
+  <div class="bl">
+    <div id="feed"></div>
+    <div class="gauges"><div class="meter"><span>スタミナ</span><div class="bar"><i id="mSta" style="background:var(--ok)"></i></div></div>
+    <div class="meter"><span>負傷</span><div class="bar"><i id="mInj" style="background:var(--bad)"></i></div></div>
+    <div class="meter"><span>メカ</span><div class="bar"><i id="mDmg" style="background:var(--warn)"></i></div></div>
+    <div class="small" id="hMech"></div></div>
+  </div>
+  <div class="br"><div class="spd num" id="hSpd">0</div><div class="small">km/h</div></div>
+</section>
+<div id="count" hidden></div>
+<div id="touch">
+  <button data-k="left" style="left:8px;bottom:12px;width:70px;height:76px;font-size:26px">◀</button>
+  <button data-k="right" style="left:84px;bottom:12px;width:70px;height:76px;font-size:26px">▶</button>
+  <button data-k="brake" style="left:8px;bottom:96px;width:146px;height:48px">ブレーキ</button>
+  <button data-k="carry" style="right:92px;bottom:12px;width:78px;height:76px;font-size:15px">降りる<br>乗る</button>
+  <button data-k="hop" style="right:8px;bottom:12px;width:78px;height:76px">ホップ</button>
+  <button data-k="sprint" style="right:92px;bottom:96px;width:78px;height:48px;font-size:13px">スプリント</button>
+  <button data-k="push" style="right:8px;bottom:96px;width:78px;height:48px;font-size:14px">がんばる</button>
+  <button data-k="fix" hidden style="left:50%;top:-230px;transform:translateX(-50%);width:200px;height:72px;background:rgba(232,69,44,.85);font-size:17px">チェーンを直す<br><small>連打</small></button>
+  <button data-k="pit" style="right:8px;bottom:150px;width:78px;height:44px">ピット</button>
+</div>
+
+<!-- 一時停止 -->
+<section id="pause" class="screen" hidden style="background:rgba(20,14,10,.75);display:grid;place-items:center">
+  <div class="card" style="width:min(420px,100%);display:grid;gap:10px;text-align:center">
+    <h2 style="font-size:32px">一時停止</h2>
+    <button class="go" id="pResume">再開</button>
+    <button id="pQuit">リタイアしてホームへ（賞金なし）</button>
+  </div>
+</section>
+
+<!-- 結果 -->
+<style>
+#result .wrap{max-width:820px}
+.rbig{font-size:clamp(56px,10vw,110px);color:#fff;text-shadow:0 4px 0 var(--tape)}
+.rtab{width:100%;border-collapse:collapse;font-size:14px}
+.rtab td{padding:5px 8px;border-bottom:1px solid var(--line)}
+.rtab tr.me td{background:rgba(232,69,44,.3);font-weight:800}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.kv div{background:rgba(245,239,228,.07);border-radius:10px;padding:8px 12px}
+.kv b{display:block;font-size:22px;font-family:"Dela Gothic One",sans-serif;font-weight:400}
+</style>
+<section id="result" class="screen" hidden style="background:rgba(20,14,10,.8)">
+  <div class="wrap">
+    <div class="head"><h2>リザルト</h2><button class="go" id="rHome">ホームへ</button></div>
+    <div class="card">
+      <div class="rbig num" id="rRank">12位</div>
+      <div class="kv" id="rKv"></div>
+      <div style="max-height:46vh;overflow:auto"><table class="rtab" id="rTab"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- 遊び方 -->
+<style>
+#how table{border-collapse:collapse;width:100%;font-size:15px}
+#how td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+#how td:first-child{white-space:nowrap;font-weight:800;width:9em}
+#how h3{font-size:20px;margin:16px 0 6px}
+#how p,#how li{font-size:15px}
+</style>
+<section id="how" class="screen" hidden style="background:rgba(20,14,10,.88)">
+  <div class="wrap" style="max-width:820px">
+    <div class="head"><h2>遊び方</h2><button data-back>もどる</button></div>
+    <div class="card">
+      <h3>操作（キーボード）</h3>
+      <table>
+        <tr><td>← → / A D</td><td>左右にずれる</td></tr>
+        <tr><td>（何も押さない）</td><td>レースペースで自動でペダルをこぐ。体力が戻る（平坦は毎秒1%、下り坂は毎秒2%、上り坂は戻らない）</td></tr>
+        <tr><td>↑ / W（押し続け）</td><td>がんばる。少し速くなるが、体力は戻らず少しずつ減る</td></tr>
+        <tr><td>Shift（押し続け）</td><td>スプリント。最高速度はスプリント力で決まる。体力を大きく使い、満タンから約35秒で空になる</td></tr>
+        <tr><td>↓ / S</td><td>ブレーキ。コーナーでは自動で減速しないので、急カーブの手前は自分で減速する（速すぎると外へ膨らみ、転びやすい）</td></tr>
+        <tr><td>J</td><td>バニーホップ。バリアの少し手前で押す</td></tr>
+        <tr><td>Space</td><td>自転車を降りて担ぐ／また乗る（階段は担ぐしかない）</td></tr>
+        <tr><td>P</td><td>ピットイン予約。スタート直後のピットレーンで、押して走りながら予備の自転車に乗り換える（乗り降りは自動）</td></tr>
+        <tr><td>↑ / W（連打）</td><td>チェーンが外れたときに直す（6回）。R でも可。スマホは画面に出る「チェーンを直す」を連打</td></tr>
+        <tr><td>Esc</td><td>一時停止</td></tr>
+      </table>
+      <p class="small">スマホでは画面の下のボタンで同じ操作ができます。</p>
+      <h3>コツ</h3>
+      <ul>
+        <li>砂・泥・雪では、前の人が走った跡（黒っぽい轍）をなぞると、スピードが落ちにくく体力も減りにくい。テクニックが高いほど轍に吸い付く。</li>
+        <li>メカダメージはどの路面でも少しずつたまり、泥と砂で多く、アスファルトで少ない。たまるほどメカトラ（パンク・チェーン落ち・変速トラブル）が急に起きやすくなる。2周目の後半から危なくなり、交換せずに3周目に入るとほぼ確実に起きる。</li>
+        <li>アスファルトは最速だが、転ぶと負傷が大きい。負傷がたまるとレース中断（DNF）の危険が上がる。</li>
+        <li>体力が0になると「息切れ」。20%に戻るまで力が出ない。スプリントは、体力がたまったら追い抜きや登りで使い、下りで回復させるのがコツ。</li>
+        <li>空気抵抗は速度の2乗で増える。前の選手の真後ろにつくと風よけになり、0.5mで約4割、2mで約4分の1、空気抵抗が減る。横にずれると効果は小さい。</li>
+        <li>ピットに入ると、その場で体力が5%戻る。</li>
+        <li>速度の目安（実際のプロのレースに合わせています）：舗装路 40〜55km/h、芝・土 25〜35km/h、泥 20〜27km/h、砂・雪 15〜25km/h（轍に乗ると速い）、激坂 7〜10km/h、階段 6〜9km/h。</li>
+        <li>激坂は、乗ったまま登るか担いで走るかを選べる。脚が残っていないと途中で足をつく。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+// Safari系（iPhone・Mac）の対策。ページが、まだ見えていない枠の中で読み込まれると、
+// あとで表示されても最初の画面だけスクロールできないまま残る。動くようになるまで、
+// 見えない大きさの余白を足し引きして、画面の組み直しをうながす
+(() => {
+  let ok = false, flip = false;
+  const poke = () => { if (ok) return; const e = document.querySelector('.screen:not([hidden])'); if (!e || e.scrollHeight <= e.clientHeight || getComputedStyle(e).overflowY !== 'auto') return; flip = !flip; e.style.paddingBottom = flip ? '16.05px' : '16px'; void e.offsetHeight; };
+  const again = () => { ok = false; poke(); };
+  document.addEventListener('scroll', () => { ok = true; }, { capture: true, passive: true });
+  for (const k of ['pointerdown', 'pointermove', 'touchstart', 'wheel']) addEventListener(k, poke, { capture: true, passive: true });
+  for (const k of ['resize', 'pageshow', 'focus', 'load']) addEventListener(k, again); document.addEventListener('visibilitychange', again);
+  setInterval(poke, 400);
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="core.js"></script>
+<script src="pose.js"></script>
+<script src="wears.js"></script>
+<script src="rider3d.js"></script>
+<script src="sponsors.js"></script>
+<script src="venue.js"></script>
+<script src="train.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
