@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
 const clamp = CX.clamp;
-const fmtT = t => { if (!(t > 0)) return '—'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+const fmtT = t => { if (!(t > 0)) return '—'; t = Math.floor(t * 10 + 1e-6) / 10; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 const STATS = [
   { k: 'sta', name: 'スタミナ', eff: '体力', train: 'ランニング' },
   { k: 'spr', name: 'スプリント力', eff: '最高速度', train: 'ロードバイク' },
@@ -374,7 +374,7 @@ let meshes = new Map();
 let CR = null, lookNo = 0; const tags = new Map();
 if (renderer && renderer.capabilities.isWebGL2 && window.CXRider) CXRider.load('rider_data.js').then(() => {
   ENV = CXRider.makeEnv(renderer); CR = CXRider.Crowd(scene, renderer, ENV, { shadow: true, shadowDist: COARSE ? 17 : 32, maxHi: QUAL[qual].hi });
-  for (const [, M] of meshes) scene.remove(M.g); meshes.clear(); syncMeshes(race || demo); thumbQ = CX.BIKES.map(b => b.id); if (viewOn) openViewer();
+  for (const [, M] of meshes) scene.remove(M.g); meshes.clear(); syncMeshes(race || demo); thumbQ = CX.BIKES.map(b => b.id); gWarm = performance.now() + 3000; if (viewOn) openViewer();
 }).catch(e => { console.warn('3Dモデルを読み込めませんでした', e); });
 let ENV = null, thumbQ = [], viewOn = false; const BT = {};
 const numberOf = new Map();
@@ -434,10 +434,13 @@ const QUAL = COARSE ? [{ hi: [2, 6], lod: [5, 16, 34], px: 1.75 }, { hi: [1, 4],
   : [{ hi: [3, 12], lod: [7, 26, 62], px: 1.75 }, { hi: [2, 8], lod: [5, 18, 50], px: 1.35 }, { hi: [1, 5], lod: [3, 12, 40], px: 1 }, { hi: [1, 2], lod: [2, 8, 30], px: 0.85, sh: 0 }, { hi: [1, 1], lod: [1, 5, 20], px: 0.65, sh: 0 }];
 let qual = COARSE ? 1 : 0; QP = () => QUAL[qual].px; let gT = 0, gN = 0, gBad = 0, gLast = 0, gWarm = 0;
 function setQual(q) { qual = clamp(q, 0, QUAL.length - 1); if (CR) CR.maxHi = QUAL[qual].hi; if (VEN) VEN.setQuality(qual); sun.castShadow = QUAL[qual].sh !== 0; resize(); }
-function govern() {   // 3Dを描いたコマごとに呼ぶ。平均の間隔で判断する
-  const now = performance.now(), d = now - gLast; gLast = now; if (d <= 0 || d > 3000 || now < gWarm) { gT = gN = 0; return; } gT += d; gN++; if (gT < 900 || gN < 4) return;
-  const avg = gT / gN; gT = gN = 0; gBad = avg > (COARSE ? 37 : 25) ? gBad + 1 : 0; if (qual >= QUAL.length - 1) return;
-  if (avg > 60) { gBad = 0; setQual(qual + 2); gWarm = now + 700; } else if (gBad >= 2) { gBad = 0; setQual(qual + 1); gWarm = now + 700; }
+let gSlow = 0, gGood = 0, gTry = -1e9, gTop = COARSE ? 1 : 0;   // gTop：これより上げない画質（上げてみて重かったら下げる）
+function govern() {   // 3Dを描いたコマごとに呼ぶ。遅いコマが半分を超えたときだけ「重い」とみなす（読み込み中の引っかかりは数えない）
+  const now = performance.now(), d = gLast ? now - gLast : 0; gLast = now; if (d <= 0 || d > 3000 || now < gWarm) { gT = gN = gSlow = 0; return; }
+  gT += d; gN++; if (d > (COARSE ? 37 : 25)) gSlow++; if (gT < 1200 || gN < 4) return;
+  const avg = gT / gN, bad = gSlow > gN * 0.5; gT = gN = gSlow = 0; gBad = bad ? gBad + 1 : 0; gGood = bad ? 0 : gGood + 1;
+  if (bad && (avg > 60 || gBad >= 2) && qual < QUAL.length - 1) { if (now - gTry < 9000) gTop = qual + 1; gBad = 0; setQual(qual + (avg > 60 ? 2 : 1)); gWarm = now + 700; }
+  else if (gGood >= 4 && qual > gTop) { gGood = 0; gTry = now; setQual(qual - 1); gWarm = now + 700; }
 }
 function syncMeshes(r) {
   if (CR) { syncCrowd(r); return; }
@@ -1281,7 +1284,7 @@ function frame(now) {
   if (mgActive) mgUpdate(dt);
   if (viewOn && !race && screenNow === 'gacha') { gachaFrame(dt); requestAnimationFrame(frame); return; }
   if (viewOn && CR && !race) { viewerFrame(dt); requestAnimationFrame(frame); return; }
-  if (CR && thumbQ.length && !race) makeThumb(thumbQ.shift());
+  if (CR && thumbQ.length && !race) { makeThumb(thumbQ.shift()); gWarm = performance.now() + 2000; }
   const calm = COARSE && race && ((paused && !online) || screenNow === 'result'), rest = calm && now - restT < 1000; if (calm) { gLast = 0; if (!rest) restT = now; }   // 一時停止中と結果画面は1秒に1回だけ描く
   if (race && (mode === 'count' || mode === 'race' || mode === 'post')) {
     raceTick(dt);
