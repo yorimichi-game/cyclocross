@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>シクロクロス・レース</title>
+<title>アンストッパブル・CX</title>
 <meta name="description" content="1人称視点で走るシクロクロスのレースゲーム。泥・砂・雪・階段のコースを3周、40人のNPCと順位を競います。スマホでもパソコンでも、インストールなしで遊べます。">
-<meta property="og:title" content="シクロクロス・レース">
+<meta property="og:title" content="アンストッパブル・CX">
 <meta property="og:description" content="1人称視点で走るシクロクロスのレースゲーム。泥・砂・雪・階段のコースを3周、40人のNPCと順位を競います。スマホでもパソコンでも、インストールなしで遊べます。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yorimichi-game.github.io/cyclocross/">
@@ -57,7 +57,7 @@ body.still #view{visibility:hidden}
 #home .wrap{grid-template-columns:minmax(0,1fr);gap:10px;min-height:0}
 #home .wrap>div:first-child{display:contents}
 #home h1{font-size:40px;order:0}#home h1 br{display:none}
-#home .sub{order:1;margin:-4px 0 2px;font-size:15px}
+#home h1{margin:0 -4px}#home .sub{order:1;margin:-4px 0 2px;font-size:15px}
 #home .menu{order:2;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 #home .menu .go{grid-column:1/-1}
 #home .menu button{padding:10px 12px;font-size:16px;min-height:52px}
@@ -68,7 +68,7 @@ body.still #view{visibility:hidden}
 <section id="home" class="screen">
   <div class="wrap">
     <div>
-      <h1>シクロ<br>クロス</h1>
+      <h1><img src="logo.svg" alt="アンストッパブル・CX" width="959" height="350"></h1>
       <p class="sub">泥・砂・雪・階段。15分、3周の勝負。</p>
       <div class="card" id="pcard">
         <div class="row" style="justify-content:space-between"><div><div class="small">所持金</div><div class="money num" id="money">¥100,000</div></div>
@@ -262,6 +262,7 @@ body.still #view{visibility:hidden}
 @keyframes gaDown{to{transform:translateY(85vh) rotate(40deg)}}
 @keyframes gaFlash{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(2.2)}}
 @media(prefers-reduced-motion:reduce){#gaCap.in,#gaCap.pop i,#gaCap.pop u{animation:none}}
+#home h1 img{display:block;width:100%;max-width:640px;height:auto}
 @media(max-width:480px){#shop .head h2{font-size:22px;white-space:nowrap}}
 @media(min-width:761px) and (max-height:900px){#home .menu{grid-template-columns:1fr 1fr}#home .menu .go{grid-column:1/-1}}
 </style>
