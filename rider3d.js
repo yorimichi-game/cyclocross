@@ -8,15 +8,15 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 
 /* ---------- メカごとの見た目 ---------- */
 const BIKE_LOOK = {
-  h_aero:    { logo: 'SELVERA',     a: 0xd8201f, b: 0x141416, t: 0xf2f2f0, tape: 0x161616, rim: 0x101012, wall: 0x1b1b1b },
-  h_feather: { logo: 'SPECIALISTA', a: 0xf1f1ee, b: 0xc9a24a, t: 0x1a1a1c, tape: 0xf3f3f0, rim: 0x141416, wall: 0xb98a55 },
-  h_mud:     { logo: 'RAIDLY',      a: 0x1c4f3a, b: 0xe3b23a, t: 0xf4efe0, tape: 0x1a1a1a, rim: 0x101012, wall: 0xb98a55 },
-  m_road:    { logo: 'CANNONVALE',  a: 0x2fa35a, b: 0x14201a, t: 0xffffff, tape: 0x171717, rim: 0x17171a, wall: 0x1b1b1b },
-  m_all:     { logo: 'TREKKA',      a: 0x1f4fb8, b: 0x101a30, t: 0xffffff, tape: 0x1a1a1a, rim: 0x17171a, wall: 0xb98a55 },
-  m_carry:   { logo: 'FOKAS',       a: 0xe2661c, b: 0x2a2a2e, t: 0xffffff, tape: 0x1a1a1a, rim: 0x17171a, wall: 0xb98a55 },
-  l_start:   { logo: 'GIGANTE',     a: 0x2d6fd6, b: 0xe9edf2, t: 0xffffff, tape: 0x202022, rim: 0x3a3b3f, wall: 0x1f1f1f },
-  l_tough:   { logo: 'MERIDAN',     a: 0x50575e, b: 0xf0b429, t: 0xf0b429, tape: 0x202022, rim: 0x3a3b3f, wall: 0x1f1f1f },
-  l_city:    { logo: 'BIANCO',      a: 0xeef0ea, b: 0x23345c, t: 0x23345c, tape: 0x6b4527, rim: 0x3a3b3f, wall: 0xb98a55 },
+  h_aero:    { logo: 'KAZAKIRI',    a: 0xd8201f, b: 0x141416, t: 0xf2f2f0, tape: 0x161616, rim: 0x101012, wall: 0x1b1b1b },
+  h_feather: { logo: 'HANEKARU',    a: 0xf1f1ee, b: 0xc9a24a, t: 0x1a1a1c, tape: 0xf3f3f0, rim: 0x141416, wall: 0xb98a55 },
+  h_mud:     { logo: 'DORONUKE',    a: 0x1c4f3a, b: 0xe3b23a, t: 0xf4efe0, tape: 0x1a1a1a, rim: 0x101012, wall: 0xb98a55 },
+  m_road:    { logo: 'MICHINARI',   a: 0x2fa35a, b: 0x14201a, t: 0xffffff, tape: 0x171717, rim: 0x17171a, wall: 0x1b1b1b },
+  m_all:     { logo: 'BANNO',       a: 0x1f4fb8, b: 0x101a30, t: 0xffffff, tape: 0x1a1a1a, rim: 0x17171a, wall: 0xb98a55 },
+  m_carry:   { logo: 'KATANOSE',    a: 0xe2661c, b: 0x2a2a2e, t: 0xffffff, tape: 0x1a1a1a, rim: 0x17171a, wall: 0xb98a55 },
+  l_start:   { logo: 'HAJIMENO',    a: 0x2d6fd6, b: 0xe9edf2, t: 0xffffff, tape: 0x202022, rim: 0x3a3b3f, wall: 0x1f1f1f },
+  l_tough:   { logo: 'GANJO',       a: 0x50575e, b: 0xf0b429, t: 0xf0b429, tape: 0x202022, rim: 0x3a3b3f, wall: 0x1f1f1f },
+  l_city:    { logo: 'MACHINAKA',   a: 0xeef0ea, b: 0x23345c, t: 0x23345c, tape: 0x6b4527, rim: 0x3a3b3f, wall: 0xb98a55 },
 };
 const BIKE_IDS = Object.keys(BIKE_LOOK);
 const TEAMS = ['YORIMICHI CX', 'MUDLARK', 'TANUKI RACING', 'HAYATE', 'KOMOREBI', 'NORTHWIND'];

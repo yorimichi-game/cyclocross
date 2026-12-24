@@ -25,15 +25,15 @@ CX.SURF = SURF;
    aero: 空気抵抗の倍率（小さいほど速い、時速15km以上で効く） / road: オンロードでの推進力倍率 */
 CX.TIERS = { high: 'フラッグシップ', mid: 'ミドルグレード', low: 'エントリー' };
 CX.BIKES = [
-  { id: 'h_aero',    tier: 'high', name: 'セルヴェーラ R-AERO',    price: 1180000, weight: 7.6,  carry: 3, trouble: 1.00, aero: 0.95, road: 1.06, desc: '空力重視。舗装路と高速区間で伸びる' },
-  { id: 'h_feather', tier: 'high', name: 'スペシャリスタ S-LIGHT', price: 1280000, weight: 6.9,  carry: 5, trouble: 1.15, aero: 1.00, road: 1.00, desc: '最軽量。担ぎとバニーホップに強いが繊細' },
-  { id: 'h_mud',     tier: 'high', name: 'ライドリー X-MUD',       price: 1220000, weight: 7.8,  carry: 4, trouble: 0.75, aero: 1.01, road: 0.97, desc: '泥はけが良く、メカトラに強い' },
-  { id: 'm_road',    tier: 'mid',  name: 'キャノンヴェール CX-R',  price: 520000,  weight: 8.8,  carry: 2, trouble: 1.05, aero: 0.97, road: 1.05, desc: '舗装路寄り。担ぎにくい' },
-  { id: 'm_all',     tier: 'mid',  name: 'トレッカ CROSS',         price: 460000,  weight: 8.6,  carry: 3, trouble: 0.95, aero: 1.00, road: 1.00, desc: 'クセのない万能型' },
-  { id: 'm_carry',   tier: 'mid',  name: 'フォーキャス CARRY',     price: 490000,  weight: 8.9,  carry: 5, trouble: 1.00, aero: 1.02, road: 0.98, desc: '肩に乗せやすい。担ぐ区間が多いコース向け' },
-  { id: 'l_start',   tier: 'low',  name: 'ギガンテ ONE',           price: 120000,  weight: 10.4, carry: 3, trouble: 1.10, aero: 1.00, road: 1.00, desc: '最初の1台。重いが素直' },
-  { id: 'l_tough',   tier: 'low',  name: 'メリダン TOUGH',         price: 180000,  weight: 11.0, carry: 2, trouble: 0.80, aero: 1.03, road: 0.97, desc: 'とにかく壊れにくい。そのぶん重い' },
-  { id: 'l_city',    tier: 'low',  name: 'ビアンコ CITY',          price: 200000,  weight: 10.2, carry: 2, trouble: 1.20, aero: 0.98, road: 1.05, desc: '舗装路は速いが壊れやすい' },
+  { id: 'h_aero',    tier: 'high', name: 'カザキリ AERO',            price: 1180000, weight: 7.6,  carry: 3, trouble: 1.00, aero: 0.95, road: 1.06, desc: '空力重視。舗装路と高速区間で伸びる' },
+  { id: 'h_feather', tier: 'high', name: 'ハネカル LIGHT',           price: 1280000, weight: 6.9,  carry: 5, trouble: 1.15, aero: 1.00, road: 1.00, desc: '最軽量。担ぎとバニーホップに強いが繊細' },
+  { id: 'h_mud',     tier: 'high', name: 'ドロヌケ MUD',             price: 1220000, weight: 7.8,  carry: 4, trouble: 0.75, aero: 1.01, road: 0.97, desc: '泥はけが良く、メカトラに強い' },
+  { id: 'm_road',    tier: 'mid',  name: 'ミチナリ ROAD',            price: 520000,  weight: 8.8,  carry: 2, trouble: 1.05, aero: 0.97, road: 1.05, desc: '舗装路寄り。担ぎにくい' },
+  { id: 'm_all',     tier: 'mid',  name: 'バンノー CROSS',           price: 460000,  weight: 8.6,  carry: 3, trouble: 0.95, aero: 1.00, road: 1.00, desc: 'クセのない万能型' },
+  { id: 'm_carry',   tier: 'mid',  name: 'カタノセ CARRY',           price: 490000,  weight: 8.9,  carry: 5, trouble: 1.00, aero: 1.02, road: 0.98, desc: '肩に乗せやすい。担ぐ区間が多いコース向け' },
+  { id: 'l_start',   tier: 'low',  name: 'ハジメノ ONE',             price: 120000,  weight: 10.4, carry: 3, trouble: 1.10, aero: 1.00, road: 1.00, desc: '最初の1台。重いが素直' },
+  { id: 'l_tough',   tier: 'low',  name: 'ガンジョー TOUGH',          price: 180000,  weight: 11.0, carry: 2, trouble: 0.80, aero: 1.03, road: 0.97, desc: 'とにかく壊れにくい。そのぶん重い' },
+  { id: 'l_city',    tier: 'low',  name: 'マチナカ CITY',            price: 200000,  weight: 10.2, carry: 2, trouble: 1.20, aero: 0.98, road: 1.05, desc: '舗装路は速いが壊れやすい' },
 ];
 CX.bikeById = id => CX.BIKES.find(b => b.id === id) || CX.BIKES[6];
 
