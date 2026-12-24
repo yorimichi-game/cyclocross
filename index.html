@@ -79,7 +79,7 @@ body.still #view{visibility:hidden}
     </div>
     <nav class="menu">
       <button class="go" id="bNpc">VS NPC（40人）<small>1人で40人のNPCとレース。3周・約15分</small></button>
-      <button id="bOnline" disabled>VS オンライン（準備中）<small>公開に向けて準備しています</small></button>
+      <button id="bOnline">VS オンライン<small>2人から。足りない分はNPCが入り、いつも40人</small></button>
       <button id="bTrial">試走<small>観客も相手もいないコースを、好きなだけ走る</small></button>
       <button id="bTrain">トレーニング<small>ミニゲームで能力を伸ばす（お金が必要）</small></button>
       <button id="bShop">メカショップ<small>フラッグシップ・ミドルグレード・エントリーの自転車を買う</small></button>
@@ -309,6 +309,7 @@ body.still #view{visibility:hidden}
 
 <!-- オンラインロビー -->
 <style>
+#oRoomSeg{margin-bottom:12px}#oKeyRow{margin:0 0 12px;flex-wrap:nowrap}#oKeyRow[hidden]{display:none}#oKey{flex:1;width:100%}
 #plist{display:grid;gap:6px;margin:10px 0}
 #plist div{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;background:rgba(245,239,228,.07)}
 input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(245,239,228,.08);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
@@ -319,6 +320,8 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(24
     <div class="card">
       <label class="small" for="nick">ニックネーム（ほかのプレイヤーに見えます）</label>
       <div class="row" style="margin:4px 0 12px"><input type="text" id="nick" maxlength="12" placeholder="例：泥んこライダー"></div>
+      <div class="seg" id="oRoomSeg"><button data-room="open" aria-pressed="true">だれでも</button><button data-room="key" aria-pressed="false">合言葉</button></div>
+      <div class="row" id="oKeyRow" hidden><input type="text" id="oKey" maxlength="20" placeholder="友だちと同じ言葉（3文字以上）" aria-label="合言葉" autocomplete="off"><button id="oKeyGo" disabled>入る</button></div>
       <div class="seg" id="oLapSeg"><button data-laps="3" aria-pressed="true">3周</button><button data-laps="1" aria-pressed="false">1周（練習）</button></div>
       <p class="small" id="oStatus" style="margin:12px 0 0">接続しています…</p>
       <div id="plist"></div>
@@ -466,13 +469,14 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(24
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="core.js"></script>
-<script src="pose.js"></script>
-<script src="wears.js"></script>
-<script src="rider3d.js"></script>
-<script src="sponsors.js"></script>
-<script src="venue.js"></script>
-<script src="train.js"></script>
-<script src="game.js"></script>
+<script src="core.js?v=1d20b718"></script>
+<script src="pose.js?v=bd000c99"></script>
+<script src="wears.js?v=ac560b25"></script>
+<script src="rider3d.js?v=a314e83b"></script>
+<script src="sponsors.js?v=551e7562"></script>
+<script src="venue.js?v=82166939"></script>
+<script src="train.js?v=45e91fd9"></script>
+<script src="relay_client.js?v=62d57952"></script>
+<script src="game.js?v=07feb5c0"></script>
 </body>
 </html>

@@ -866,7 +866,7 @@ $('hPause').onclick = openPause;
 $('pResume').onclick = () => { paused = false; $('pause').hidden = true; };
 $('pQuit').onclick = () => { paused = false; $('pause').hidden = true; endToHome(); };
 function endToHome() {
-  if (online) leaveOnlineRace();
+  if (online) { leaveOnlineRace(); closeRoom(); }
   mode = 'menu'; race = null; player = null; $('count').hidden = true; document.body.classList.remove('racing'); if (VEN) VEN.setPeople(true); startDemo(); show('home');
 }
 
@@ -1047,37 +1047,64 @@ $('rHome').onclick = () => { if (online) { leaveOnlineRace(); openOnline(); mode
 /* ================= オンライン ================= */
 // レースは必ず40人。プレイヤーが足りない分はNPCが入る。
 // NPCは「担当」の1台が計算して全員に配り、担当が抜けたり止まったりしたら、別の端末が引き継ぐ。
-let room = null, roomTried = false, oLaps = 3, myReady = false, goTimer = 0, goKey = '';
+let room = null, roomSeq = 0, roomOff = null, roomRetry = 0, oMode = 'open', oKey = '', away = false, touchAt = 0, oLaps = 3, myReady = false, goTimer = 0, goKey = '';
 const FIELD = 40, O_MIN = 2, seenGo = new Set();
 const COLORS = [0xe8452c, 0x2a5dcf, 0xf2b33d, 0x2f9e5a, 0x8e44ad, 0x16a3b8, 0xff7aa8, 0x444444];
 const myColor = COLORS[Math.floor(Math.random() * COLORS.length)];
 const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d || 0);
 const send = patch => { if (room) room.presence(patch).catch(() => { }); };
 function lobbyPresence() {
-  send({ ph: 'lobby', nm: ($('nick').value || 'ライダー').slice(0, 12), rd: myReady, lp: oLaps, bk: save.main, sp: save.spare, wr: myWear(), cl: myColor, lv: Math.round(avg(save.stats)), pc: COARSE ? 0 : 1, r: null, go: null, sim: 0, ht: 0, n: null });
+  send({ ph: 'lobby', nm: ($('nick').value || 'ライダー').slice(0, 12), rd: myReady, lp: oLaps, bk: save.main, sp: save.spare, wr: myWear(), cl: myColor, lv: Math.round(avg(save.stats)), pc: COARSE ? 0 : 1, aw: away && !myReady ? 1 : 0, r: null, go: null, sim: 0, ht: 0, n: null });
 }
-async function openOnline() {
-  show('olobby'); $('nick').value = save.name || ''; myReady = false; $('readyOn').textContent = '準備OK';
-  if (!room && !roomTried) {
-    roomTried = true; $('oStatus').textContent = '接続しています…';
-    try { room = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) { room = null; }
-    if (room) room.onPeers(() => { if (screenNow === 'olobby') renderPeers(); if (online) onlinePeers(); }, () => { room = null; $('oStatus').textContent = 'オンラインに接続できなくなりました。'; });
+// つなぐ先。GitHub版は Cloudflare の中継役（relay_client.js）、claude.ai 版は claude.ai の部屋
+const NET = window.CXNET || { async open(key) { const r = window.claude && window.claude.use ? await window.claude.use('room') : null; if (!r) throw Object.assign(new Error('none'), { code: 'none' }); return key ? r.join('key-' + key) : r; } };
+// 合言葉は、全角と半角・大文字と小文字・ひらがなとカタカナの違いを気にせず同じ部屋になる。そのまま送らず、元に戻せない形にして部屋の名前にする
+const keyNorm = t => String(t).normalize('NFKC').toLowerCase().replace(/\s+/g, '').replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const keyHash = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('unstoppable-cx:' + keyNorm(t))))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 40);
+function closeRoom() {
+  roomSeq++; clearTimeout(roomRetry); clearTimeout(goTimer); goTimer = 0; goKey = ''; myReady = false; const r = room; room = null; if (roomOff) { roomOff(); roomOff = null; } if (!r) return;
+  r.presence({ ph: 'off', rd: false }).catch(() => { }); if (r.leave) r.leave().catch(() => { });
+}
+async function enterRoom() {
+  closeRoom(); const seq = roomSeq; $('readyOn').disabled = true; $('readyOn').textContent = '準備OK'; $('plist').textContent = $('oNeed').textContent = ''; $('oKeyRow').hidden = oMode !== 'key';
+  for (const x of $('oRoomSeg').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x.dataset.room === oMode));
+  if (oMode === 'key' && !oKey) { $('oStatus').textContent = ''; return; }
+  $('oStatus').textContent = '接続しています…'; let r = null, code = '';
+  try { r = await NET.open(oMode === 'key' ? await keyHash(oKey) : ''); } catch (e) { code = (e && e.code) || 'failed'; }
+  if (seq !== roomSeq) { if (r && r.leave) r.leave().catch(() => { }); return; }
+  if (!r) {
+    $('oStatus').textContent = code === 'none' ? 'つながりませんでした。' : code === 'full' ? 'この部屋は満員です。' : 'つながりませんでした。もう一度つないでいます…';
+    if (code !== 'none') roomRetry = setTimeout(() => { if (seq === roomSeq && screenNow === 'olobby') enterRoom(); }, 6000); return;
   }
-  if (!room) { $('oStatus').textContent = 'オンライン対戦は準備中です。'; $('readyOn').disabled = true; return; }
-  if (screenNow !== 'olobby') return;
-  $('readyOn').disabled = false; lobbyPresence(); renderPeers();
+  room = r; roomOff = r.onPeers(() => { if (screenNow === 'olobby') renderPeers(); if (online) onlinePeers(); }, () => { room = null; $('oStatus').textContent = 'オンラインに接続できなくなりました。'; });
+  $('readyOn').disabled = false; touchAt = performance.now(); away = false; lobbyPresence(); renderPeers();
 }
-$('oBack').onclick = () => { myReady = false; send({ ph: 'off', rd: false }); show('home'); };
-$('nick').addEventListener('input', () => { save.name = $('nick').value.slice(0, 12); persist(); lobbyPresence(); });
-for (const b of $('oLapSeg').querySelectorAll('button')) b.onclick = () => { oLaps = +b.dataset.laps; for (const x of $('oLapSeg').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); lobbyPresence(); };
+function openOnline() {
+  show('olobby'); $('nick').value = save.name || ''; myReady = false; $('readyOn').textContent = '準備OK';
+  if (room) { touchAt = performance.now(); away = false; lobbyPresence(); renderPeers(); } else enterRoom();
+}
+$('oBack').onclick = () => { closeRoom(); show('home'); };
+for (const b of $('oRoomSeg').querySelectorAll('button')) b.onclick = () => { if (oMode === b.dataset.room && room) return; oMode = b.dataset.room; enterRoom(); };
+const keyIn = () => { const t = $('oKey').value; if (keyNorm(t).length < 3 || (room && t === oKey)) return; oKey = t; $('oKey').blur(); enterRoom(); };
+$('oKey').addEventListener('input', () => { $('oKeyGo').disabled = keyNorm($('oKey').value).length < 3; });
+$('oKey').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) keyIn(); }); $('oKeyGo').onclick = keyIn;
+// 置きっぱなしの人が全員の足を止めないように、準備OKの前に60秒さわらない人は「離席中」にして数えない。ほかのアプリに切り替えた人は部屋から外す
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { touchAt = performance.now(); if (away) { away = false; if (screenNow === 'olobby' && room) lobbyPresence(); } }, { passive: true, capture: true });
+setInterval(() => { if (screenNow === 'olobby' && room && !myReady && !away && performance.now() - touchAt > 60000) { away = true; lobbyPresence(); renderPeers(); } }, 3000);
+document.addEventListener('visibilitychange', () => {
+  if (screenNow !== 'olobby' || !room || online) return;
+  if (document.hidden) { myReady = false; $('readyOn').textContent = '準備OK'; send({ ph: 'off', rd: false }); } else { touchAt = performance.now(); away = false; lobbyPresence(); renderPeers(); }
+});
+$('nick').addEventListener('input', () => { save.name = $('nick').value.slice(0, 12); persist(); if (room) lobbyPresence(); });
+for (const b of $('oLapSeg').querySelectorAll('button')) b.onclick = () => { oLaps = +b.dataset.laps; for (const x of $('oLapSeg').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); if (room) lobbyPresence(); };
 $('readyOn').onclick = () => { audioInit(); myReady = !myReady; $('readyOn').textContent = myReady ? '準備OK ✓（取り消す）' : '準備OK'; lobbyPresence(); setTimeout(() => { if (screenNow === 'olobby') renderPeers(); }, 50); };
 // NPCの担当になる順：パソコンを先に（スマホは画面を閉じると止まりやすい）。同じなら名札の順
 const peerRank = (a, b) => (num(b.presence.pc) - num(a.presence.pc)) || (a.peer < b.peer ? -1 : 1);
-const lobbyPeers = () => (room ? room.peers().filter(p => p.kind === 'viewer' && p.presence && p.presence.ph === 'lobby').sort(peerRank) : []);
+const lobbyPeers = () => (room ? room.peers().filter(p => p.kind === 'viewer' && p.presence && p.presence.ph === 'lobby').sort(peerRank) : []), lobbyHere = () => lobbyPeers().filter(p => !p.presence.aw);
 function renderPeers() {
-  if (!room || tryGo()) return;
-  const ps = lobbyPeers(), n = Math.min(FIELD, ps.length), racing = room.peers().filter(p => p.presence && (p.presence.ph === 'race' || p.presence.ph === 'count')).length;
-  $('plist').innerHTML = ps.map(p => `<div><span>${esc(p.presence.nm || 'ライダー')}${p.sameTab ? '（あなた）' : ''}<span class="small">　総合${esc(p.presence.lv || '?')}</span></span><b style="color:${p.presence.rd ? 'var(--ok)' : 'var(--dim)'}">${p.presence.rd ? '準備OK' : '待機中'}</b></div>`).join('') || '<div class="small">まだ誰もいません</div>';
+  if (!room) return; if (window.CXNET && !room.connected()) { $('oStatus').textContent = 'つなぎ直しています…'; return; } if (tryGo()) return;
+  const all = lobbyPeers(), ps = all.filter(p => !p.presence.aw), n = Math.min(FIELD, ps.length), racing = room.peers().filter(p => p.presence && (p.presence.ph === 'race' || p.presence.ph === 'count')).length;
+  $('plist').innerHTML = all.map(p => `<div><span>${esc(p.presence.nm || 'ライダー')}${p.sameTab ? '（あなた）' : ''}<span class="small">　総合${esc(p.presence.lv || '?')}</span></span><b style="color:${p.presence.rd ? 'var(--ok)' : 'var(--dim)'}">${p.presence.rd ? '準備OK' : p.presence.aw ? '離席中' : '待機中'}</b></div>`).join('') || '<div class="small">まだ誰もいません</div>';
   $('oStatus').textContent = `プレイヤー${n}人${n < FIELD ? ` ＋ NPC${FIELD - n}人` : ''}（合計${FIELD}人）` + (racing ? `　ほかに${racing}人がレース中` : '');
   $('oNeed').textContent = ps.length < O_MIN ? `あと${O_MIN - ps.length}人必要` : ps.every(p => p.presence.rd) ? 'まもなくスタート' : '全員が準備OKで5秒後にスタート';
 }
@@ -1089,10 +1116,10 @@ function tryGo() {
     const g = p.presence && p.presence.go; if (!g || p.sameTab || typeof g.r !== 'string' || !Array.isArray(g.ps) || seenGo.has(g.r) || !g.ps.includes(me.peer)) continue;
     seenGo.add(g.r); if (myReady) { startOnlineRace(g, false); return true; }
   }
-  const ps = lobbyPeers(), ok = myReady && ps.length >= O_MIN && ps[0].sameTab && ps.every(p => p.presence.rd), key = ok ? ps.map(p => p.peer).join() : '';
+  const ps = lobbyHere(), ok = myReady && ps.length >= O_MIN && ps[0].sameTab && ps.every(p => p.presence.rd), key = ok ? ps.map(p => p.peer).join() : '';
   if (key !== goKey) { clearTimeout(goTimer); goTimer = 0; goKey = key; }
   if (ok && !goTimer) goTimer = setTimeout(() => {
-    goTimer = 0; goKey = ''; const q = lobbyPeers(); if (online || screenNow !== 'olobby' || !myReady || q.map(p => p.peer).join() !== key || !q.every(p => p.presence.rd)) { if (screenNow === 'olobby') renderPeers(); return; }
+    goTimer = 0; goKey = ''; const q = lobbyHere(); if (online || screenNow !== 'olobby' || !myReady || q.map(p => p.peer).join() !== key || !q.every(p => p.presence.rd)) { if (screenNow === 'olobby') renderPeers(); return; }
     const g = { r: Math.random().toString(36).slice(2, 10), ps: q.slice(0, FIELD).map(p => p.peer), lp: q.some(p => num(p.presence.lp, 3) === 1) ? 1 : 3, sd: Math.floor(Math.random() * 2147483647) };
     seenGo.add(g.r); startOnlineRace(g, true);
   }, 700);
@@ -1132,7 +1159,7 @@ function onlinePeers() {
   if (!race || !online || !room) return;
   const O = online, now = performance.now(), by = new Map(room.peers().map(p => [p.peer, p]));
   for (const R of race.riders) {
-    if (!R.remote) continue; const p = by.get(R.id), pr = p && p.presence, here = !!pr && pr.r === O.r;
+    if (!R.remote) continue; const p = by.get(R.id), pr = p && p.presence, here = !!pr && pr.r === O.r; if (pr) R.bye = pr.ph === 'off';
     if (!here) { if (!R.gone) R.gone = now; continue; } R.gone = 0; if (pr.ph !== 'race' || pr.k === R.net.k) continue;
     const s = String(pr.s || 'ride'); R.net = { k: pr.k, d: clamp(num(pr.d), 0, 1e5), u: clamp(num(pr.u), -3, 6), v: clamp(num(pr.v), 0, 22), at: now }; R.effort = pr.e ? 'sprint' : 'normal';
     const bi = pr.b === 1 ? 1 : 0; if (bi !== R.bikeIdx) CX.setBike(R, bi); const pt = num(pr.pt); R.inPit = !!(pt & 1); R.pitFree = !!(pt & 2); R.pitDone = !!(pt & 4);
@@ -1163,7 +1190,7 @@ function onlineRemoteStep(dt) {
   const now = performance.now();
   for (const R of race.riders) {
     if (!(R.remote || R.puppet) || !R.net || R.state === 'done' || R.state === 'dnf') continue; const N = R.net;
-    if (R.remote && race.t > 4 && (now - N.at > 15000 || (R.gone && now - R.gone > 4000))) { R.state = 'dnf'; R.dnfAt = race.t; R.v = 0; continue; }
+    if (R.remote && race.t > 4 && (now - N.at > 15000 || (R.gone && now - R.gone > (R.bye ? 3000 : 10000)))) { R.state = 'dnf'; R.dnfAt = race.t; R.v = 0; continue; }
     if (N.d === undefined) continue;
     // 便りが途切れた間：NPCは引き継がれるまで（5秒）そのまま進める。プレイヤーは1.2秒で止め、ぶつからない扱いにする
     const age = (now - N.at) / 1000, keep = R.puppet ? 5 : 1.2, to = N.d + N.v * Math.min(keep, age), stale = age > keep; R.ghost = stale || !!R.gone; if (Math.abs(to - R.dist) > 25) { R.dist = to; R.lastCell = -1; }
