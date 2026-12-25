@@ -854,6 +854,7 @@ function startNpcRace() {
   beginCountdown();
 }
 function beginCountdown() {
+  if (window.gtag) gtag('event', 'play_cyclocross', { mode: race.trial ? 'trial' : race.online ? 'online' : race.laps === 1 ? 'practice' : 'npc' });   // アクセス計測
   mode = 'count'; cdT = 5; acc = 0; prep = 3; lastEv = 0; paused = false; demo = null;
   syncMeshes(race); paintRows(race.ruts, 0, TH - 1); race.ruts.dirty = false;
   $('feed').innerHTML = ''; show(''); $('hud').hidden = false; $('pause').hidden = true; $('pQuit').textContent = race.trial ? '試走を終わる' : 'リタイアしてホームへ（賞金なし）';

@@ -2,6 +2,13 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<!-- アクセス計測（Googleタグマネージャー）。更新するときに消さない -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WTRQRHVG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>アンストッパブル・CX</title>
 <meta name="description" content="1人称視点で走るシクロクロスのレースゲーム。泥・砂・雪・階段のコースを3周、40人のNPCと順位を競います。スマホでもパソコンでも、インストールなしで遊べます。">
@@ -40,7 +47,7 @@ body.still #view{visibility:hidden}
 
 <!-- ホーム -->
 <style>
-#home .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;min-height:calc(100vh - 32px)}
+#home .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;min-height:calc(100vh - 66px)}
 #home h1{font-size:clamp(40px,6.5vw,72px);color:#fff;text-shadow:0 3px 0 var(--tape),0 6px 24px rgba(0,0,0,.45)}
 .sub{font-weight:800;font-size:18px;margin:10px 0 14px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 .menu{display:grid;gap:10px}
@@ -52,6 +59,7 @@ body.still #view{visibility:hidden}
 .bar{height:10px;border-radius:5px;background:rgba(245,239,228,.12);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--snow);border-radius:5px}
 .money{font-size:30px;color:#fff}
+.ga{margin:14px 0 0;font-size:12px;color:var(--ink);text-shadow:0 1px 4px #000c}.ga a{color:inherit}
 .topbar{display:flex;justify-content:flex-end;gap:8px;margin-bottom:6px}
 @media(max-width:760px){
 #home .wrap{grid-template-columns:minmax(0,1fr);gap:10px;min-height:0}
@@ -89,6 +97,7 @@ body.still #view{visibility:hidden}
       <button id="bHow">遊び方・操作<small>キーボードとスマホの操作</small></button>
     </nav>
   </div>
+  <p class="ga">遊ばれた回数などを、Googleアナリティクスで計測しています。<a href="https://yorimichi-game.github.io/#analytics" target="_blank" rel="noopener">くわしく</a></p>
 </section>
 
 <!-- トレーニング -->
@@ -477,6 +486,6 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(24
 <script src="venue.js?v=82166939"></script>
 <script src="train.js?v=45e91fd9"></script>
 <script src="relay_client.js?v=62d57952"></script>
-<script src="game.js?v=07feb5c0"></script>
+<script src="game.js?v=8c909321"></script>
 </body>
 </html>
